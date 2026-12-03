@@ -46,6 +46,7 @@ namespace Tumble.Presentation
         float stretchScale = 1f;
         float flipTime = float.PositiveInfinity;
         float sideFlipTime = float.PositiveInfinity;
+        float rolloutFlipTime = float.PositiveInfinity;
 
         void Awake()
         {
@@ -104,7 +105,7 @@ namespace Tumble.Presentation
                 movementProfile != null && movementProfile.getUpDuration > 0f
                     ? getUpClipLength / movementProfile.getUpDuration
                     : 1f);
-            animator.SetBool(FlipParam, upright && (Flipping || SideFlipping));
+            animator.SetBool(FlipParam, upright && (Flipping || SideFlipping || RolloutFlipping));
 
             UpdateLean(upright, horizontalSpeed, dt);
             UpdateSquash(dt);
@@ -140,6 +141,7 @@ namespace Tumble.Presentation
 
         bool Flipping => profile.tripleFlipDuration > 0f && flipTime < profile.tripleFlipDuration;
         bool SideFlipping => profile.sideFlipDuration > 0f && sideFlipTime < profile.sideFlipDuration;
+        bool RolloutFlipping => profile.rolloutFlipDuration > 0f && rolloutFlipTime < profile.rolloutFlipDuration;
 
         void UpdateSquash(float dt)
         {
@@ -147,19 +149,29 @@ namespace Tumble.Presentation
             stretchTime += dt;
             flipTime += dt;
             sideFlipTime += dt;
+            rolloutFlipTime += dt;
         }
 
         // Full turn in degrees, eased so it winds up, whips round, and settles.
-        static float EasedTurn(float time, float duration)
+        static float EasedTurn(float time, float duration, float startDegrees = 0f)
         {
             float t = time / duration;
-            return 360f * t * t * (3f - 2f * t);
+            return Mathf.Lerp(startDegrees, 360f, t * t * (3f - 2f * t));
         }
 
         float FlipAngle() => Flipping ? EasedTurn(flipTime, profile.tripleFlipDuration) : 0f;
 
         // Side somersault rolls around the facing axis (SPEC-014 rule 7).
         float SideFlipAngle() => SideFlipping ? -EasedTurn(sideFlipTime, profile.sideFlipDuration) : 0f;
+
+        // The rollout carries the dive's forward pitch on around a full turn (SPEC-015 rule 7).
+        float RolloutAngle()
+        {
+            if (!RolloutFlipping)
+                return 0f;
+            float startPitch = movementProfile != null ? movementProfile.divePitch : 0f;
+            return EasedTurn(rolloutFlipTime, profile.rolloutFlipDuration, startPitch);
+        }
 
         void ApplyVisualTransform()
         {
@@ -182,7 +194,8 @@ namespace Tumble.Presentation
             float y = 1f - squash;
             float xz = 1f / Mathf.Sqrt(Mathf.Max(y, 0.01f));
             Vector3 scale = new Vector3(xz, y, xz);
-            Quaternion rotation = Quaternion.Euler(FlipAngle(), 0f, 0f) * Quaternion.Euler(0f, 0f, lean + SideFlipAngle());
+            Quaternion rotation = Quaternion.Euler(FlipAngle() + RolloutAngle(), 0f, 0f)
+                * Quaternion.Euler(0f, 0f, lean + SideFlipAngle());
 
             // Rotate about the body centre, not the feet, so the flip spins in place over the capsule.
             Vector3 pivot = new Vector3(0f, profile.flipPivotHeight, 0f);
@@ -202,12 +215,14 @@ namespace Tumble.Presentation
             stretchScale = 1f + profile.chainStretchBonus * (stage - 1);
             flipTime = !side && stage == 3 ? 0f : float.PositiveInfinity;
             sideFlipTime = side ? 0f : float.PositiveInfinity;
+            rolloutFlipTime = motor.Rollout ? 0f : float.PositiveInfinity;
         }
 
         public void Landed(PlayerId id, float impactSpeed)
         {
             flipTime = float.PositiveInfinity;
             sideFlipTime = float.PositiveInfinity;
+            rolloutFlipTime = float.PositiveInfinity;
             if (profile.landSquashFullImpact <= 0f)
                 return;
             squashAmount = profile.landSquash * Mathf.Clamp01(impactSpeed / profile.landSquashFullImpact);

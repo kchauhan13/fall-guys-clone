@@ -33,6 +33,7 @@ namespace Tumble.Simulation
         Vector3 lastWrittenVelocity;
 
         bool jumpCutLatched;
+        int preDiveJumpStage;
         float turnaroundUntil = float.NegativeInfinity;
         float rolloutBufferedUntil = float.NegativeInfinity;
         float diveStartTime;
@@ -148,6 +149,7 @@ namespace Tumble.Simulation
             lastWrittenVelocity = Vector3.zero;
             jumpGate.Reset();
             jumpChain.Break();
+            preDiveJumpStage = 0;
             SideFlip = false;
             Rollout = false;
             turnaroundUntil = float.NegativeInfinity;
@@ -182,6 +184,7 @@ namespace Tumble.Simulation
             Vector3 wishDirection = MotorMath.WishDirection(command.Move, command.LookYaw);
             Vector3 wish = wishDirection * profile.maxGroundSpeed;
             Vector3 velocity = body.velocity;
+            float preStepHorizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
 
             // SPEC-014 rule 1: remember a turnaround for a short window.
             if (Grounded && MotorMath.IsTurnaround(velocity, wishDirection, profile.sideFlipMinSpeed,
@@ -195,15 +198,25 @@ namespace Tumble.Simulation
                 velocity = MotorMath.StepTowardWish(alongGround, wishOnGround,
                     profile.groundAcceleration, profile.groundDeceleration, dt);
             }
-            else if (wish.sqrMagnitude > MinWishSqr)
+            else
             {
                 Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
-                float airAcceleration = profile.groundAcceleration * profile.airControlMultiplier;
-                // Air steering aims at the stick direction at the current speed when that is above a run,
-                // so momentum from a dive rollout is steered, not braked (SPEC-015 rule 8).
-                Vector3 airWish = wishDirection * Mathf.Max(profile.maxGroundSpeed, horizontal.magnitude);
-                horizontal = Vector3.MoveTowards(horizontal, airWish, airAcceleration * dt);
-                velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
+                if (wish.sqrMagnitude > MinWishSqr)
+                {
+                    float airAcceleration = profile.groundAcceleration * profile.airControlMultiplier;
+                    // Air steering aims at the stick direction at the current speed when that is above a run,
+                    // so momentum from a dive rollout is steered, not braked (SPEC-015 rule 8).
+                    Vector3 airWish = wishDirection * Mathf.Max(profile.maxGroundSpeed, horizontal.magnitude);
+                    horizontal = Vector3.MoveTowards(horizontal, airWish, airAcceleration * dt);
+                    velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
+                }
+                else if (!Rollout && horizontal.magnitude <= profile.maxGroundSpeed)
+                {
+                    // Light air braking on neutral stick helps tight platform landings without killing rollouts.
+                    horizontal = Vector3.MoveTowards(horizontal, Vector3.zero,
+                        profile.groundDeceleration * 0.25f * dt);
+                    velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
+                }
             }
 
             if (jumpGate.Step(clock.Time, Grounded, command.JumpPressed, profile.coyoteTime, profile.jumpBufferTime))
@@ -222,6 +235,17 @@ namespace Tumble.Simulation
                 }
                 else
                 {
+                    // Preserve high horizontal momentum (e.g. from a dive rollout) across chained jump takeoffs.
+                    if (Grounded && wish.sqrMagnitude > MinWishSqr && preStepHorizontalSpeed > profile.maxGroundSpeed)
+                    {
+                        Vector3 horiz = new Vector3(velocity.x, 0f, velocity.z);
+                        if (horiz.sqrMagnitude > MinWishSqr)
+                        {
+                            horiz = horiz.normalized * Mathf.Max(horiz.magnitude, preStepHorizontalSpeed);
+                            velocity = new Vector3(horiz.x, velocity.y, horiz.z);
+                        }
+                    }
+
                     float takeoffSpeed = new Vector2(velocity.x, velocity.z).magnitude;
                     int stage = jumpChain.NextStage(clock.Time, takeoffSpeed, profile.jumpChainWindow,
                         profile.tripleJumpMinSpeed);
@@ -266,10 +290,15 @@ namespace Tumble.Simulation
 
         void EnterDive(PlayerCommand command, RoundClock clock)
         {
+            preDiveJumpStage = Grounded ? 0 : jumpChain.Stage;
             State = MotorState.Diving;
             // The dive needs the pitch unlocked, because the motor drives the belly-dive pose itself.
             body.constraints = LooseConstraints;
-            facingYaw = command.LookYaw;
+
+            // Dive aims along the stick if pushed, otherwise along the runner's current facing (Sunshine-style).
+            Vector3 wishDirection = MotorMath.WishDirection(command.Move, command.LookYaw);
+            if (wishDirection.sqrMagnitude > MinWishSqr)
+                facingYaw = Mathf.Atan2(wishDirection.x, wishDirection.z) * Mathf.Rad2Deg;
 
             Vector3 flatForward = Quaternion.Euler(0f, facingYaw, 0f) * Vector3.forward;
             Vector3 velocity = flatForward * profile.diveSpeed;
@@ -318,7 +347,10 @@ namespace Tumble.Simulation
             Grounded = false;
             groundLockoutUntil = clock.Time + JumpGroundLockout;
             jumpGate.MarkJumped();
-            jumpChain.Break();
+            // Rollout counts as Stage 1 (or Stage 2 if dived out of a jump), so landing chains into Double/Triple Jump.
+            int rolloutChainStage = preDiveJumpStage >= 1 ? 2 : 1;
+            jumpChain.MarkStage(rolloutChainStage);
+            preDiveJumpStage = 0;
             jumpCutLatched = false;
             SideFlip = false;
             Rollout = true;
@@ -343,26 +375,25 @@ namespace Tumble.Simulation
                     MotorMath.ExponentialBlend(profile.turnResponsiveness * DiveSteerScale, dt));
             }
 
+            Vector3 velocity;
             if (clock.Time < diveEndTime)
             {
-                // The burst: hold the dive speed along the flat facing. Vertical stays with gravity.
+                // The burst: hold the dive speed along the flat facing.
                 Vector3 flat = Quaternion.Euler(0f, facingYaw, 0f) * Vector3.forward * profile.diveSpeed;
-                Vector3 velocity = new Vector3(flat.x, body.velocity.y, flat.z);
-                body.velocity = velocity;
-                lastWrittenVelocity = velocity;
+                velocity = new Vector3(flat.x, body.velocity.y, flat.z);
             }
             else if (Grounded)
             {
                 // The slide: bleed the dive speed with the ground deceleration.
                 Vector3 flatVel = new Vector3(body.velocity.x, 0f, body.velocity.z);
                 flatVel = Vector3.MoveTowards(flatVel, Vector3.zero, profile.groundDeceleration * dt);
-                Vector3 slide = new Vector3(flatVel.x, body.velocity.y, flatVel.z);
-                body.velocity = slide;
-                lastWrittenVelocity = slide;
+                velocity = new Vector3(flatVel.x, body.velocity.y, flatVel.z);
 
                 if (flatVel.magnitude <= profile.diveRecoverSpeed)
                 {
                     // Slow enough: the runner picks themselves up. No input, no delay.
+                    body.velocity = velocity;
+                    lastWrittenVelocity = velocity;
                     SetDiveCooldown(clock);
                     EnterGettingUp(clock);
                     return;
@@ -370,9 +401,20 @@ namespace Tumble.Simulation
             }
             else
             {
-                // Airborne after the burst: keep the momentum and wait for the landing.
-                lastWrittenVelocity = body.velocity;
+                // Airborne after the burst: keep the horizontal momentum and wait for the landing.
+                velocity = body.velocity;
             }
+
+            if (!Grounded)
+            {
+                // Match jump gravity multipliers so dives feel weighty instead of floaty.
+                float mult = velocity.y > 0f ? profile.riseGravityMultiplier : profile.fallGravityMultiplier;
+                float extraGravity = Mathf.Max(0f, mult - 1f) * -Physics.gravity.y;
+                velocity.y -= extraGravity * dt;
+            }
+
+            body.velocity = velocity;
+            lastWrittenVelocity = velocity;
 
             ApplyDivePose(clock);
         }
@@ -402,6 +444,7 @@ namespace Tumble.Simulation
         void EnterGettingUp(RoundClock clock)
         {
             State = MotorState.GettingUp;
+            preDiveJumpStage = 0;
             getUpStartTime = clock.Time;
             getUpFromRotation = body.rotation;
             body.constraints = LooseConstraints;

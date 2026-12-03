@@ -34,6 +34,11 @@ namespace Tumble.App
             runner.name = $"Runner ({LocalPlayer})";
             runner.Initialize(LocalPlayer, movementProfile);
 
+            if (runner.GetComponentInChildren<RunnerDropShadow>() == null)
+                runner.gameObject.AddComponent<RunnerDropShadow>();
+            if (runner.GetComponentInChildren<RunnerFeedback>() == null)
+                runner.gameObject.AddComponent<RunnerFeedback>();
+
             localInput.SetLookYaw(spawn.rotation.eulerAngles.y);
             orbitCamera.Follow(runner.transform);
         }

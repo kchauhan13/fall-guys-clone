@@ -48,17 +48,15 @@ Create the three `.asmdef` files with the first scripts, under `Assets/_Project/
 
 ## Simulation states
 
-`Upright` locks rigidbody rotation on X and Z and drives horizontal velocity toward the wish velocity. Y velocity is gravity plus jump.
+`Upright` locks rigidbody rotation on X and Z and drives horizontal velocity toward the wish velocity. Y velocity is gravity plus jump. Jump chains and side flips latch on takeoff and live in `JumpChain`.
 
-`Diving` clears those locks, sets horizontal velocity to dive speed, and ignores most stick input until the dive timer ends.
+`Diving` clears those locks, sets horizontal velocity to dive speed, drives an authored belly-dive pitch, and ignores most stick input until the dive timer ends. A jump press rolls out of it ([SPEC-015](specs/SPEC-015-dive-rollout.md)).
 
-`Stumbled` clears the locks and applies no wish velocity. Physics and contacts own the body.
-
-`GettingUp` slerps toward upright, then returns to `Upright` and restores the locks.
+`GettingUp` is the post-dive recovery: it slerps toward upright, bleeds the slide, then returns to `Upright` and restores the locks. There is no knock-down state (ADR-0008).
 
 `Grabbing` is specified later. The enum value exists so M1 code still compiles a full switch.
 
-Grounded checks are downward capsule casts in the motor, short distance, mask `Ground` and `Obstacle`. A contact normal within `slopeLimit` of up counts as ground. Animation and the mesh renderer are not part of the check.
+Grounded checks are a downward sphere cast from the capsule's own bounds, not from the root, because the root swings when the body pitches. Short distance, mask `Ground` and `Obstacle`, with a ray fallback for a cast that starts inside the floor. A contact normal within `slopeLimit` of up counts as ground. Animation and the mesh renderer are not part of the check.
 
 Self-motion writes velocity or uses `ForceMode.VelocityChange`. It does not use `AddForce` with mass-scaled acceleration. That keeps the profile numbers in meters per second when mass later changes for collisions.
 

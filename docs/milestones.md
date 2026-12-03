@@ -16,11 +16,11 @@ Specs: [007 Gym](specs/SPEC-007-gym.md), [001 Locomotion](specs/SPEC-001-locomot
 
 **Gate:** from a standstill, reach full speed, stop on a marked 1 m platform, hop a 0.5 m bar, and fall off a lip with coyote time still saving a late jump. Camera is a stiff orbit, good enough to judge camera-relative move.
 
-## M2 — Dive and stumble
+## M2 — Dive and recover
 
 Specs: [003](specs/SPEC-003-dive.md), [004](specs/SPEC-004-stumble.md).
 
-**Gate:** dive is obviously faster than running the same straight. A dive off a ledge is scary. A scripted moving bar in the Gym knocks the runner down, and they are upright and steering again in about a second. No grab yet.
+**Gate:** dive is obviously faster than running the same straight. A dive off a ledge is scary. The dive ends on its own: the runner slides, gets up, and steers again, and nothing knocks them down. No grab yet.
 
 ## M3 — Camera, fall, one real obstacle
 

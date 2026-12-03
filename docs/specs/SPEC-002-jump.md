@@ -25,12 +25,12 @@ Double and triple jump (now [SPEC-013](SPEC-013-jump-chain.md)), wall jump, dive
 5. While upright, rising, and the jump came from a jump: if `JumpHeld` the extra downward acceleration is `(riseGravityMultiplier - 1)` times gravity; if the button has been released it is `(lowJumpGravityMultiplier - 1)` times gravity. The maximum height is the full-hold apex under the rise multiplier; the player cannot exceed it.
 6. The release latches for the rest of that rise: once released while rising, a mid-air re-press does not restore the rise multiplier.
 7. A rise not caused by a jump (for example a bounce) uses ordinary gravity. While upright and falling, the extra acceleration uses `fallGravityMultiplier`.
-8. Dive and stumble states do not use these multipliers; they use ordinary gravity until those specs say otherwise.
+8. `GettingUp` uses ordinary gravity; `Diving` uses `riseGravityMultiplier` while rising and `fallGravityMultiplier` while falling so dives carry the same weight as jumps (no low-jump cut).
 9. Jump does not change horizontal velocity.
 
 ## Acceptance
 
-- [ ] A quick tap makes a low hop; holding makes a clearly higher hop that clears the Gym's 0.5 m bar; neither clears the 2.5 m wall.
+- [ ] A quick tap makes a low hop; holding makes a clearly higher, bouncy Sunshine-style hop that clears the Gym's 0.5 m bar and 2.5 m wall.
 - [ ] Holding longer than the full ascent does not go higher than the capped apex.
 - [ ] Walking off a platform and pressing jump a moment later still jumps (coyote).
 - [ ] Pressing jump a moment before landing jumps on contact (buffer).

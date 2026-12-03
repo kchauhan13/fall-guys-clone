@@ -12,9 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ea43e6196510465692f0cade0f61463, type: 3}
   m_Name: DefaultCameraProfile
   m_EditorClassIdentifier: 
-  cameraDistance: 5.5
-  cameraHeight: 2.2
-  cameraPositionDamp: 0.12
-  cameraFov: 60
-  diveFovKick: 8
-  diveFovDuration: 0.2
+  cameraDistance: 6.2
+  cameraHeight: 1.35
+  defaultPitch: 20
+  cameraFov: 62
+  cameraPositionDamp: 0.045
+  verticalDeadzone: 0.55
+  verticalFollowDamp: 0.08
+  airZoomOut: 1.6
+  airPitchBias: 10
+  autoFollowSpeed: 55
+  autoFollowDelay: 0.45
+  recenterDuration: 0.18
+  diveFovKick: 6
+  diveFovDuration: 0.25

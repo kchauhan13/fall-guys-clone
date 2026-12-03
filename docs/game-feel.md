@@ -67,43 +67,53 @@ Units are seconds, meters, and meters per second unless noted. Gravity in Projec
 
 | Field | Start | Acceptable | Feel note |
 |---|---:|---|---|
-| `maxGroundSpeed` | 7 | 5–9 | Full run is readable against a 2 m obstacle |
-| `groundAcceleration` | 18 | 12–30 | About 0.4 s to full speed |
-| `groundDeceleration` | 24 | 14–40 | Release-to-stop is quicker than the windup |
-| `turnResponsiveness` | 8 | 4–16 | Higher catches the stick faster. 8 slides through a 90° turn |
-| `airControlMultiplier` | 0.6 | 0.2–0.7 | Steers a jump firmly, still cannot stop dead mid-air. Raised for the Sunshine-style jump |
+| `maxGroundSpeed` | 8.5 | 5–10 | Brisk Sunshine run stride |
+| `groundAcceleration` | 30 | 12–40 | ~0.28 s to full speed; snappy start without instant snap |
+| `groundDeceleration` | 34 | 14–45 | Crisp stop on release |
+| `turnResponsiveness` | 14 | 4–20 | Higher catches the stick faster; 14 carves turns crisply while keeping >120° reversals for side flips |
+| `airControlMultiplier` | 0.75 | 0.2–0.9 | Firm Sunshine mid-air steering; light neutral drag settles tight landings |
 | `slopeLimit` | 50 | 40–55 | Degrees |
-| `jumpSpeed` | 10.0 | 6–11 | Initial upward speed on press. Measured in the Gym: full-hold apex 2.45 m, 0.94 s in the air. Just under the 2.5 m wall; raising it further clears the wall and breaks SPEC-002 |
-| `riseGravityMultiplier` | 2.0 | 1.2–2.5 | Total gravity scale while rising and the button is held (full-height jump). Rise and fall are now close to symmetric, which gives the hang |
-| `lowJumpGravityMultiplier` | 4 | 3–6 | Total gravity scale while rising after an early release. Cuts the hop short for a tap |
-| `fallGravityMultiplier` | 2.2 | 1.8–3.2 | Total gravity scale while falling, same pattern as the rise scales. A full-hold jump lands at about 8.4 m/s |
-| `doubleJumpSpeed` | 12.4 | 10–14 | Second jump in a chain (SPEC-013). Mario 64 ratio to the single jump (52/42). Apex 4.2 m |
-| `tripleJumpSpeed` | 16.4 | 13–17 | Third jump in a chain. Mario 64 ratio (69/42). Apex 7.0 m, cannot be cut short |
-| `jumpChainWindow` | 0.15 | 0.08–0.25 | Seconds after landing in which the next jump continues the chain |
-| `tripleJumpMinSpeed` | 4.5 | 3–6 | m/s at takeoff the triple needs. Slower gives a first jump |
-| `sideFlipSpeed` | 14.8 | 12–16 | Side flip launch (SPEC-014). Mario 64 ratio (62/42). Apex 5.4 m, 1.4 s in the air, cannot be cut short |
-| `sideFlipForwardSpeed` | 1.9 | 1–4 | m/s along the new stick direction. Mario 64 ratio of forward to vertical (8/62) |
+| `jumpSpeed` | 12.6 | 6–14 | Initial upward speed on press. Full-hold apex ~3.4 m (~1.9× body height), snappy ~1.07 s air time |
+| `riseGravityMultiplier` | 2.3 | 1.2–2.8 | Total gravity scale while rising and the button is held (full-height jump) |
+| `lowJumpGravityMultiplier` | 5 | 3–6 | Total gravity scale while rising after an early release. Cuts the hop short for a tap |
+| `fallGravityMultiplier` | 2.8 | 1.8–3.2 | Total gravity scale while falling. Snappy bounce cadence |
+| `doubleJumpSpeed` | 15.6 | 10–17 | Second jump in a chain (SPEC-013). Mario 64 ratio (52/42) on `jumpSpeed`. Apex ~5.2 m |
+| `tripleJumpSpeed` | 20.6 | 13–22 | Third jump in a chain. Mario 64 ratio (69/42). Apex ~9.1 m, cannot be cut short |
+| `jumpChainWindow` | 0.22 | 0.08–0.30 | Seconds after landing in which the next jump continues the chain |
+| `tripleJumpMinSpeed` | 5 | 3–6 | m/s at takeoff the triple needs. Slower gives a first jump |
+| `sideFlipSpeed` | 18.6 | 12–20 | Side flip launch (SPEC-014). Mario 64 ratio (62/42). Apex ~7.4 m, cannot be cut short |
+| `sideFlipForwardSpeed` | 2.4 | 1–4 | m/s along the new stick direction. Mario 64 ratio of forward to vertical (8/62) |
 | `sideFlipMinSpeed` | 3 | 2–5 | Ground speed a turnaround needs |
 | `sideFlipTurnAngle` | 120 | 100–150 | Degrees between stick and velocity. A 90° turn does not count |
 | `sideFlipWindow` | 0.10 | 0.05–0.2 | Grace after the turnaround. In practice a press up to 0.3 s after pulling back still flips |
-| `coyoteTime` | 0.08 | 0.05–0.12 | |
-| `jumpBufferTime` | 0.10 | 0.06–0.15 | |
-| `diveSpeed` | 12 | 9–16 | Clearly faster than the run |
-| `diveUpImpulse` | 2.5 | 1–4 | Lip clearance, not a second jump |
-| `diveDuration` | 0.55 | 0.35–0.8 | |
-| `diveCooldown` | 0.40 | 0.2–0.7 | Measured from the end of the dive state, so it covers the get-up too |
+| `coyoteTime` | 0.10 | 0.05–0.15 | |
+| `jumpBufferTime` | 0.12 | 0.06–0.18 | |
+| `diveSpeed` | 11.8 | 9–16 | Clearly faster than `maxGroundSpeed` without overshooting the course |
+| `diveUpImpulse` | 3.2 | 1–4.5 | Snappy dive pop under `riseGravityMultiplier` |
+| `diveDuration` | 0.28 | 0.20–0.8 | Matches the ground dive air arc so landing transitions straight into the slide |
+| `diveCooldown` | 0.18 | 0.1–0.7 | Short enough for fluid dive → rollout → dive chains |
 | `diveRecoverSpeed` | 2 | 1–3.5 | Slide speed under which the runner gets up on their own. Must be nearly settled |
 | `divePitch` | 75 | 55–90 | Degrees of forward pitch for the belly dive. Near 90 the body lies flat on the slide |
 | `divePitchTime` | 0.12 | 0.06–0.25 | Seconds for the body to reach the full pitch. Snappy, or the dive reads as a stumble |
-| `getUpDuration` | 0.30 | 0.2–0.5 | Slerp from flat to upright after the slide |
+| `rolloutSpeed` | 10.2 | 5–12 | Vertical launch out of a dive rollout ([SPEC-015](specs/SPEC-015-dive-rollout.md)). Bouncy hop that chains into Double/Triple Jump |
+| `rolloutDelay` | 0.08 | 0.05–0.3 | Shortest dive before a jump press rolls out, so mashing cannot cancel the dive on its first frame |
+| `getUpDuration` | 0.24 | 0.2–0.5 | Slerp from flat to upright after the slide |
 | `grabRange` | 1.1 | 0.8–1.5 | From chest origin |
 | `grabBreakDistance` | 2.2 | 1.6–3 | |
-| `cameraDistance` | 5.5 | 4–8 | |
-| `cameraHeight` | 2.2 | 1.5–3.5 | |
-| `cameraPositionDamp` | 0.12 | 0.05–0.25 | Seconds of smoothing |
-| `cameraFov` | 60 | 55–70 | Degrees |
-| `diveFovKick` | 8 | 0–12 | Added to FOV |
-| `diveFovDuration` | 0.20 | 0.1–0.35 | |
+| `cameraDistance` | 6.2 | 4–8 | Framing distance behind runner |
+| `cameraHeight` | 1.35 | 1.0–2.5 | Chest/shoulder pivot height (keeps runner centered, not in lower third) |
+| `defaultPitch` | 20 | 10–30 | Degrees downward pitch on start and recenter |
+| `cameraPositionDamp` | 0.045 | 0.02–0.15 | Crisp horizontal follow for fast dives |
+| `verticalDeadzone` | 0.55 | 0.2–1.0 | Meters of vertical play before camera tracks upward/downward |
+| `verticalFollowDamp` | 0.08 | 0.04–0.20 | Vertical smoothing outside the deadzone so triple jumps stay framed |
+| `airZoomOut` | 1.6 | 0–3.0 | Extra distance when high above ground |
+| `airPitchBias` | 10 | 0–20 | Extra downward pitch degrees when high above ground so drop shadow stays visible |
+| `autoFollowSpeed` | 55 | 0–120 | Deg/s lateral auto-chase when strafing without moving camera |
+| `autoFollowDelay` | 0.45 | 0.2–1.5 | Seconds after manual look input before auto-follow resumes |
+| `recenterDuration` | 0.18 | 0.1–0.35 | Seconds to snap behind runner on Recenter press |
+| `cameraFov` | 62 | 55–70 | Degrees |
+| `diveFovKick` | 6 | 0–12 | Added to FOV |
+| `diveFovDuration` | 0.25 | 0.1–0.35 | |
 
 ## Animation
 
@@ -120,14 +130,15 @@ Fields on `RunnerAnimationProfile` (Presentation), behavior in [SPEC-012](specs/
 | `maxTurnLean` | 12 | 0–20 | Degrees of roll into a turn |
 | `leanFullLateralAccel` | 30 | 15–50 | m/s² of turn for full lean (a full-speed 90° turn is about 28) |
 | `turnLeanResponsiveness` | 12 | 6–20 | Higher snaps the lean in and out faster |
-| `jumpStretch` | 0.18 | 0–0.3 | Fraction of height gained on the takeoff frame, volume preserved, settles over `jumpStretchDuration` |
+| `jumpStretch` | 0.24 | 0–0.3 | Fraction of height gained on the takeoff frame, volume preserved, settles over `jumpStretchDuration` |
 | `jumpStretchDuration` | 0.20 | 0.1–0.35 | Seconds |
 | `chainStretchBonus` | 0.5 | 0–1 | Extra takeoff stretch per chain stage, as a multiple of `jumpStretch` |
 | `tripleFlipDuration` | 0.75 | 0.5–1.0 | Seconds for the triple jump front flip. Finishes before the apex |
 | `flipPivotHeight` | 0.9 | fixed | Body centre; the flip spins around it so the capsule path is unchanged |
 | `sideFlipDuration` | 0.70 | 0.5–1.0 | Seconds for the side flip's sideways somersault |
-| `landSquash` | 0.28 | 0–0.4 | Fraction of height lost on the hardest landing, volume preserved. Followed by a small rebound stretch (the bounce), then rest |
-| `landSquashFullImpact` | 8 | 6–16 | m/s of fall speed for full squash. A full-hold jump lands at about 8.4, so it reaches the maximum |
+| `rolloutFlipDuration` | 0.42 | 0.2–0.6 | Seconds for the forward roll out of a dive, continuing smoothly from `divePitch` |
+| `landSquash` | 0.32 | 0–0.4 | Fraction of height lost on the hardest landing, volume preserved. Followed by a small rebound stretch (the bounce), then rest |
+| `landSquashFullImpact` | 10.5 | 6–16 | m/s of fall speed for full squash |
 | `landSquashDuration` | 0.32 | 0.15–0.5 | Seconds for squash, rebound and settle |
 
 ## Body size

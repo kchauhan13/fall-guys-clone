@@ -15,26 +15,25 @@ This file is the on/off switch for implementation. If it disagrees with another 
 
 ## Now
 
-**M2 — Dive and stumble — is implemented and awaiting the human feel playtest.** Specs: [SPEC-003](specs/SPEC-003-dive.md), [SPEC-004](specs/SPEC-004-stumble.md).
+**M2 — Dive and recover — is implemented and awaiting the human feel playtest.** Specs: [SPEC-003](specs/SPEC-003-dive.md), [SPEC-004](specs/SPEC-004-stumble.md), and the M2 side-tracks opened by the human: [SPEC-012](specs/SPEC-012-runner-animation.md), [SPEC-013](specs/SPEC-013-jump-chain.md), [SPEC-014](specs/SPEC-014-side-flip.md), [SPEC-015](specs/SPEC-015-dive-rollout.md).
 
 M1 passed its feel playtest and is done.
 
 Done so far in M2:
 
-- `PlayerMotor` now runs the full state machine: `Diving` (burst speed, weak steer, cooldown, upward kick), `Stumbled` (rotation unlocked, physics owns the body), and `GettingUp` (slerp upright, then locks return), all timed off `RoundClock`.
-- Dive input path from `Upright`, and a collision-impact path (`OnCollisionEnter` + `stumbleMask`, Ground excluded) that stumbles from any state above the threshold.
-- `StumbleTestBar` — a kinematic sweeper driven by the clock (not `Time.time`) — plus a dive-timing straight, added to the Gym and wired into `GymBootstrap`.
-- Runner prefab `stumbleMask` set to Runner/Obstacle/Grabbable.
-- 13 Edit Mode tests still pass. Deterministic play-mode probe confirmed: over one dive window a dive covers 6.72 m vs 2.63 m running; re-diving during cooldown is blocked and allowed after; a dive into the wall stumbles then recovers upright in 0.98 s (get-up begins ~0.65 s after the hit); the clock-driven sweeper stumbles a runner in its path through the real collision path.
+- `PlayerMotor` runs the full state machine: `Diving` (burst speed, authored belly-dive pitch, weak steer, cooldown, upward kick, dive rollout), and `GettingUp` (the automatic post-dive recovery, slerp upright then locks return), all timed off `RoundClock`. There is no knock-down state; ADR-0008 is implemented.
+- The dive ends by itself: burst, slide under `groundDeceleration`, then `GettingUp` once the slide is slower than `diveRecoverSpeed`, then `Upright` with `GotUp`. No input and no delay, so the runner never keeps sliding on with the controls gone.
+- Ground detection probes the capsule collider's own bounds instead of the rigidbody root, with a ray fallback for a cast that starts inside the floor. The old root probe missed the floor once the body pitched, which left the dive holding `diveSpeed` forever.
+- Jump chain (`doubleJumpSpeed`, `tripleJumpSpeed`, `jumpChainWindow`), side flip (`sideFlip*`), and the dive rollout (`rolloutSpeed`, `rolloutDelay`) on top of the dive.
+- Runner animation: `RunnerAnimator` drives locomotion, an airborne blend tree, dive, get-up, takeoff stretch, landing squash with rebound, the triple-jump front flip, the side flip, and the rollout roll. `A_Runner_Dive` and `A_Runner_GetUp` are Blender-authored FBX clips; the air poses and the Flip tuck are Unity-authored `RunnerPoseClips` `.anim` assets.
+- The M2 knock-down sweeper is gone with the stumble. M3's obstacle returns as a pushing hazard (SPEC-009).
+- Edit Mode tests pass. A Play Mode suite (`Tumble.Tests.PlayMode`) proves the dive starts on the edge, resolves to `Upright` on its own, ends stopped and upright, covers more ground than a run over the dive window, and respects the cooldown.
 
-Tuning pass (2026-10-19, from playtest feedback), verified by probe:
-
-- **Variable-height jump (Mario-style).** `PlayerCommand.JumpHeld` added; the motor now holds the lighter `riseGravityMultiplier` while the button is held and switches to the new `lowJumpGravityMultiplier` (4) on early release, latched for the rest of the rise. Tap 0.73 m, medium 1.26 m, full hold 1.61 m (capped). SPEC-002 updated and back to `tuning`.
-- **Fewer accidental knockdowns.** `stumbleSpeedThreshold` 8 -> 10 (above run speed 7); the Gym sweeper raised to ~13 m/s peak so it still stumbles. Running into a wall at run speed no longer knocks the runner down; the sweeper still does. Logged in [tuning-log.md](tuning-log.md).
+Tuning passes are in [tuning-log.md](tuning-log.md): the variable-height jump (2026-10-19), the higher Sunshine-style jump and the jump chain / side flip numbers (2026-11-25), and the dive recovery fields.
 
 Remaining before advancing to M3:
 
-1. Human re-tests `Assets/_Project/Scenes/Gym.unity`: the variable jump feels right (tap vs hold, sensible max), ordinary movement no longer knocks you down, dive still commits, and the sweeper knock-down + ~1 s recovery feels right.
+1. Human playtests `Assets/_Project/Scenes/Gym.unity`: the dive pitches, slides, and gets up on its own; a jump during the dive rolls out; ordinary movement never knocks the runner down.
 2. Log any further feel changes in [game-feel.md](game-feel.md) + [tuning-log.md](tuning-log.md).
 3. Then set `active_milestone` to M3 and move the M2 specs (and SPEC-002) to `done`.
 
@@ -44,7 +43,7 @@ Remaining before advancing to M3:
 
 ## Off limits until their milestone is named here
 
-- Dive, stumble, grab, camera polish, obstacles, round flow, UI, netcode, matchmaking, cosmetics.
+- Grab, camera polish, obstacles, round flow, UI, netcode, matchmaking, cosmetics.
 - Changing the render pipeline.
 - Replacing the fixed timestep (`0.02`) or gravity (`-9.81`).
 

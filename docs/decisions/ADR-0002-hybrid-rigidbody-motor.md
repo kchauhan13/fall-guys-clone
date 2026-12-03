@@ -1,6 +1,6 @@
 # ADR-0002 — Hybrid rigidbody motor
 
-- Status: accepted
+- Status: accepted, amended by [ADR-0008](ADR-0008-no-knockdown-mario-dive.md)
 - Date: 2026-10-05
 
 ## Context
@@ -12,7 +12,7 @@ A kinematic character controller is easy to make precise and awkward to shove, f
 One dynamic rigidbody and one capsule.
 
 - `Upright` and the upright part of a jump: rotation locked on X and Z, horizontal velocity driven toward a wish velocity.
-- `Diving`, `Stumbled`, and `Grabbing`: rotation unlocked, physics contacts matter more than the stick.
+- `Diving`, `Stumbled`, and `Grabbing`: rotation unlocked, physics contacts matter more than the stick. ([ADR-0008](ADR-0008-no-knockdown-mario-dive.md) later removed `Stumbled`; only the dive still unlocks.)
 - `GettingUp`: scripted return to upright, then the locks come back.
 
 Self-motion uses velocity change so profile numbers stay in m/s. Mass is for collisions only. Starting mass is 1.

@@ -97,5 +97,16 @@ namespace Tumble.Tests
             Assert.That(chain.Stage, Is.EqualTo(0));
             Assert.That(chain.NextStage(0.85f, Run, Window, TripleMin), Is.EqualTo(1));
         }
+
+        [Test]
+        public void MarkStage_AfterDiveRollout_ChainsIntoDoubleAndTriple()
+        {
+            chain.MarkStage(1);
+            chain.Landed(0.5f, true);
+            Assert.That(chain.NextStage(0.6f, Run, Window, TripleMin), Is.EqualTo(2));
+
+            chain.Landed(1.4f, true);
+            Assert.That(chain.NextStage(1.5f, Run, Window, TripleMin), Is.EqualTo(3));
+        }
     }
 }

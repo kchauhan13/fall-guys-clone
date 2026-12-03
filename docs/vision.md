@@ -4,7 +4,7 @@ Working title: **Tumble**. Rename it in [STATUS.md](STATUS.md); the code name `T
 
 ## Fantasy
 
-You are a rounded runner on a toy obstacle course. Speed takes a moment to build and a moment to lose. The dive is a commitment. A swinging bar can send you tumbling, and getting up is fast enough that a good lead still matters. Crossing the line feels half skill and half delightful accident.
+You are a rounded runner on a toy obstacle course. Speed takes a moment to build and a moment to lose. The dive is a commitment, and you pick yourself back up without being asked. A swinging bar shoves you off your line, and getting back on it is fast enough that a good lead still matters. Crossing the line feels half skill and half delightful accident.
 
 ## Pillars
 
@@ -23,7 +23,7 @@ In order of teaching:
 | Move | Build and steer momentum |
 | Jump | Short hop over low gaps and sweeps |
 | Dive | Burst of speed and a slide; the main skill expression |
-| Recover | Get up after a stumble without a long cutscene |
+| Recover | Get up from a dive on your own, without a long cutscene |
 | Grab | Catch another runner or a ledge-like prop; introduced after the race verbs feel good |
 
 The body is the whole moveset. There are no weapons, inventories, or score combos in the prototype.

@@ -47,6 +47,8 @@ namespace Tumble.Presentation
         public float flipPivotHeight;
         [Tooltip("Seconds for the side flip's sideways somersault (SPEC-014).")]
         public float sideFlipDuration;
+        [Tooltip("Seconds for the forward roll out of a dive (SPEC-015).")]
+        public float rolloutFlipDuration;
 
         [Header("Landing squash")]
         [Tooltip("Fraction of height lost at the strongest squash.")]

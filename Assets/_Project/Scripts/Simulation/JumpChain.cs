@@ -18,10 +18,18 @@ namespace Tumble.Simulation
                 Break();
         }
 
-        // Call when the runner leaves the ground without jumping, dives, or is teleported.
+        // Call when the runner leaves the ground without jumping, dives without rolling out, or is teleported.
         public void Break()
         {
             lastStage = 0;
+            landedTime = float.NegativeInfinity;
+        }
+
+        // Starts or advances a chain from a dive rollout (SPEC-015), so landing from a rollout
+        // chains into a double or triple jump within the window.
+        public void MarkStage(int stage)
+        {
+            lastStage = stage;
             landedTime = float.NegativeInfinity;
         }
 

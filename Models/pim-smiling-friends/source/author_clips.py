@@ -1,8 +1,11 @@
 """Author the runner clips the Mixamo set does not cover.
 
-The Mixamo download gives Idle, Walk and Run. The dive, the get-up and the three
-air poses are key-framed here against the same rig, in the same skeleton, so Unity
-maps them onto SK_Runner's humanoid avatar exactly like the Mixamo clips.
+The Mixamo download gives Idle, Walk and Run. The air poses and the triple-jump tuck
+are Unity-authored muscle poses (`Tumble/Author Runner Air Poses`), because those are
+easier to tune against the avatar's own muscle signs. The two clips that need real body
+shapes, the belly dive and the get-up, are key-framed here against the same rig, in the
+same skeleton, so Unity maps them onto SK_Runner's humanoid avatar exactly like the
+Mixamo clips.
 
 Run head-less:
 
@@ -149,53 +152,11 @@ GET_UP = {
     },
 }
 
-# The air poses are single frames blended by vertical speed (SPEC-012 rule 5).
-JUMP_RISE = {
-    # Knees up in front, arms swung up and back.
-    "upperleg.L": ((0.16, 0.56, -0.81), None),
-    "lowerleg.L": ((0.10, -0.30, -0.95), None),
-    "upperleg.R": (mirror((0.16, 0.56, -0.81)), None),
-    "lowerleg.R": (mirror((0.10, -0.30, -0.95)), None),
-    "upperarm.L": ((0.22, -0.20, 0.95), (0.0, -0.4, 0.9)),
-    "lowerarm.L": ((0.14, -0.22, 0.96), (0.0, -0.4, 0.9)),
-    "upperarm.R": (mirror((0.22, -0.20, 0.95)), mirror((0.0, -0.4, 0.9))),
-    "lowerarm.R": (mirror((0.14, -0.22, 0.96)), mirror((0.0, -0.4, 0.9))),
-    "spine": ((0.0, -0.05, 1.0), None),
-    "spine1": ((0.0, -0.10, 0.99), None),
-}
-
-JUMP_APEX = {
-    # A tall, open shape at the top of the arc.
-    "upperleg.L": ((0.13, 0.16, -0.98), None),
-    "lowerleg.L": ((0.08, -0.05, -0.99), None),
-    "upperleg.R": (mirror((0.13, 0.16, -0.98)), None),
-    "lowerleg.R": (mirror((0.08, -0.05, -0.99)), None),
-    "upperarm.L": ((0.30, -0.05, 0.95), (0.0, 0.9, 0.4)),
-    "lowerarm.L": ((0.22, -0.02, 0.97), (0.0, 0.9, 0.4)),
-    "upperarm.R": (mirror((0.30, -0.05, 0.95)), mirror((0.0, 0.9, 0.4))),
-    "lowerarm.R": (mirror((0.22, -0.02, 0.97)), mirror((0.0, 0.9, 0.4))),
-}
-
-JUMP_FALL = {
-    # Reaching for the ground, legs forward and apart.
-    "upperleg.L": ((0.16, 0.44, -0.88), None),
-    "lowerleg.L": ((0.10, 0.14, -0.98), None),
-    "upperleg.R": (mirror((0.16, 0.44, -0.88)), None),
-    "lowerleg.R": (mirror((0.10, 0.14, -0.98)), None),
-    "upperarm.L": ((0.26, 0.42, 0.87), (0.0, 0.9, 0.4)),
-    "lowerarm.L": ((0.18, 0.55, 0.81), (0.0, 0.9, 0.4)),
-    "upperarm.R": (mirror((0.26, 0.42, 0.87)), mirror((0.0, 0.9, 0.4))),
-    "lowerarm.R": (mirror((0.18, 0.55, 0.81)), mirror((0.0, 0.9, 0.4))),
-    "spine": ((0.0, 0.02, 1.0), None),
-    "spine1": ((0.0, 0.06, 1.0), None),
-}
-
+# The air poses and the Flip tuck are Unity-authored muscle poses; see RunnerPoseClips.
+# Only the two body-shaped clips are exported from here.
 CLIPS = {
     "Dive": {0: DIVING},
     "GetUp": GET_UP,
-    "JumpRise": {0: JUMP_RISE},
-    "JumpApex": {0: JUMP_APEX},
-    "JumpFall": {0: JUMP_FALL},
 }
 
 

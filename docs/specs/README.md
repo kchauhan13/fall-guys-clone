@@ -19,6 +19,9 @@ One file per feature. Status is `draft`, `ready`, `in-progress`, `tuning`, `done
 | 013 | [Jump chain](SPEC-013-jump-chain.md) | M2 (opened by the human) | in-progress |
 | 014 | [Side flip](SPEC-014-side-flip.md) | M2 (opened by the human) | in-progress |
 | 015 | [Dive rollout](SPEC-015-dive-rollout.md) | M2 (opened by the human) | in-progress |
+| 016 | [Spin jump](SPEC-016-spin-jump.md) | M2 (draft) | draft |
+| 017 | [Wall kick](SPEC-017-wall-kick.md) | M3 (draft) | draft |
+| 018 | [Ground pound](SPEC-018-ground-pound.md) | M3 (draft) | draft |
 
 `ready` means the spec is written and waiting for its milestone. `deferred` means the design is directional and should be tightened when that milestone becomes active, before coding.
 

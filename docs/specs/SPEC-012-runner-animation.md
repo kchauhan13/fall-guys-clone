@@ -35,8 +35,8 @@ The runner's body tells the truth about the motor. Feet match the ground speed, 
 8. **GetUp** plays while `State == GettingUp`, at a playback speed that makes the clip last exactly `getUpDuration` from `MovementProfile`.
 9. **Turn lean** rolls the `Visual` transform into the turn, scaled by yaw rate and horizontal speed, up to `maxTurnLean`, smoothed by `turnLeanResponsiveness`. Lean is zero outside Upright.
 10. **Jump stretch and landing squash.** On `Jumped`, `Visual` stretches taller by up to `jumpStretch` and settles over `jumpStretchDuration`. On `Landed` it squashes down on Y and out on X/Z by up to `landSquash`, proportional to impact speed up to `landSquashFullImpact`. It then rebounds into a small stretch and settles, all within `landSquashDuration`. Both keep volume constant and pivot at the feet.
-11. Clip files live in `Assets/_Project/Art/Runner/Animation/` and are named `A_Runner_<Clip>.fbx`, with `<Clip>` one of `Idle`, `Walk`, `Run`, `JumpRise`, `JumpApex`, `JumpFall`, `Dive`, `GetUp`. On first import they become humanoid clips. Root rotation (Body Orientation) and height are baked into the pose; horizontal root travel is not, so it is discarded and the mesh never drifts off the capsule. Idle, Walk, Run, JumpRise, JumpApex, JumpFall and Dive loop.
-12. A missing clip leaves its state empty, so the controller can be generated before every clip exists. Running **Tumble → Build Runner Animator** again picks up new clips. The builder keeps the old capsule `Body` and `Visor` in the prefab, switched off.
+11. Clip files live in `Assets/_Project/Art/Runner/Animation/` and are named `A_Runner_<Clip>.fbx`, with `<Clip>` one of `Idle`, `Walk`, `Run`, `JumpRise`, `JumpApex`, `JumpFall`, `Dive`, `GetUp`, `Flip`. On first import they become humanoid clips. Root rotation (Body Orientation) and height are baked into the pose; horizontal root travel is not, so it is discarded and the mesh never drifts off the capsule. Idle, Walk, Run, JumpRise, JumpApex, JumpFall, Dive and Flip loop.
+12. A missing clip leaves its state empty, so the controller can be generated before every clip exists. An FBX clip with real curves wins; a Unity-authored `.anim` of the same name is the fallback. Running **Tumble → Build Runner Animator** again picks up new clips. The builder keeps the old capsule `Body` and `Visor` in the prefab, switched off.
 
 ## Acceptance
 
@@ -51,7 +51,10 @@ Run in `Assets/_Project/Scenes/Gym.unity`.
 
 ## Authored clips
 
-`A_Runner_Dive`, `A_Runner_GetUp`, `A_Runner_JumpRise`, `A_Runner_JumpApex` and `A_Runner_JumpFall` are posed on `SK_Runner` by a head-less Blender script, `Models/pim-smiling-friends/source/author_clips.py`. It writes the FBX files into `Assets/_Project/Art/Runner/Animation/`, and the normal import rules and **Tumble → Build Runner Animator** pick them up. Re-run it after changing a pose:
+Three sources, all mapped onto the same humanoid avatar:
+
+- **Mixamo**: Idle, Walk, Run.
+- **Blender**: `A_Runner_Dive` and `A_Runner_GetUp`, posed on `SK_Runner` by a head-less script, `Models/pim-smiling-friends/source/author_clips.py`. It writes the FBX files into `Assets/_Project/Art/Runner/Animation/`, and the normal import rules pick them up. Re-run it after changing a pose:
 
 ```bash
 Blender -b Models/pim-smiling-friends/source/SK_Runner.blend \
@@ -59,11 +62,14 @@ Blender -b Models/pim-smiling-friends/source/SK_Runner.blend \
         Assets/_Project/Art/Runner/Animation
 ```
 
-The script aims bones by direction in armature space (`forward = +Y`, `up = +Z`, the character's left = `-X`), so the poses are readable in the source and do not depend on guessing Euler angles.
+  The script aims bones by direction in armature space (`forward = +Y`, `up = +Z`, the character's left = `-X`), so the poses are readable in the source and do not depend on guessing Euler angles.
+
+- **Unity**: the three air poses and the Flip tuck, written as humanoid muscle values by **Tumble → Author Runner Air Poses** (`RunnerPoseClips`), which starts from the Idle frame so root height, hands and fingers match the rest of the set. These land as `A_Runner_<Clip>.anim`.
 
 - Dive: a single body-space pose, arms swept forward and up in a shallow V and legs trailing, plus a slight chest arch and a lifted head. The motor owns the forward pitch (`divePitch`), so the clip never rotates the root.
 - GetUp: 13 frames at 30 fps. Starts on the Dive pose, tucks the knees and pulls the hands under the chest, passes through a crouch, and ends standing. Played at `0.433 / getUpDuration` speed so it ends as the body comes upright.
-- JumpRise, JumpApex, JumpFall: one frame each, blended by vertical speed. Knees up and arms swung back on the rise, open and tall at the apex, legs forward and arms reaching down on the fall.
+- JumpRise, JumpApex, JumpFall: one pose each, blended by vertical speed. Knees up and arms swung back on the rise, open and tall at the apex, legs forward and arms reaching down on the fall.
+- Flip: the tuck used by the triple jump and the dive rollout. The spin itself is procedural on `Visual`, pivoting about `flipPivotHeight` so the capsule path never changes.
 
 ## Open questions
 

@@ -68,6 +68,7 @@ struct PlayerSnapshot
     public bool Grounded;
     public int JumpStage;   // 0 none, 1-3 jump chain stage (SPEC-013)
     public bool SideFlip;   // airborne from a side flip (SPEC-014)
+    public bool Rollout;    // airborne from a dive rollout (SPEC-015)
     public bool Qualified;
 }
 ```

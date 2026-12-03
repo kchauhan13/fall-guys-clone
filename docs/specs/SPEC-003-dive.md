@@ -19,10 +19,10 @@ Dive-jump cancel, grab during dive, FOV kick (that is [SPEC-006](SPEC-006-camera
 ## Rules
 
 1. `DivePressed` while `Upright` and `diveCooldown` is clear enters `Diving`.
-2. Entering the dive stores horizontal velocity as `diveSpeed` along the flat camera-forward (yaw only), sets vertical velocity to at least `diveUpImpulse` if it was lower, unlocks the pitch and roll locks, and raises `Dived`.
+2. Entering the dive stores horizontal velocity as `diveSpeed` along the stick's world wish direction (or the runner's current facing if the stick is neutral), sets vertical velocity to at least `diveUpImpulse` if it was lower, unlocks the pitch and roll locks, and raises `Dived`.
 3. The motor drives the body into a belly dive: the pitch eases from the current pitch to `divePitch` over `divePitchTime`, and the angular velocity is zeroed every tick so the body cannot flop under friction. The pitch is an authored pose, not a physics accident.
 4. During the dive, stick input may yaw the facing slightly. It does not change speed below `diveSpeed` until the timer ends.
-5. After `diveDuration`, a grounded runner slides, bleeding speed with `groundDeceleration`. An airborne runner keeps its momentum until it lands, then slides.
+5. While airborne during `Diving`, vertical motion applies `riseGravityMultiplier` while rising and `fallGravityMultiplier` while falling so the dive arc carries the same weight as jumps. After `diveDuration`, a grounded runner slides, bleeding speed with `groundDeceleration`. An airborne runner keeps horizontal momentum until it lands, then slides.
 6. When the slide is slower than `diveRecoverSpeed`, the runner enters `GettingUp`. No input is needed and there is no delay.
 7. `GettingUp` slerps the body upright over `getUpDuration`, bleeds off the remaining slide speed, and returns to `Upright`, which raises `GotUp`. The rotation locks come back with it.
 8. `diveCooldown` starts when the dive state is left, and blocks a new dive for that long.
