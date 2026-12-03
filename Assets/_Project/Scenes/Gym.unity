@@ -722,7 +722,6 @@ MonoBehaviour:
   courseTriggerMask:
     serializedVersion: 2
     m_Bits: 4096
-  obstacles: []
 --- !u!4 &359472653
 Transform:
   m_ObjectHideFlags: 0
@@ -1467,7 +1466,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e1010d07f67b4492ba48f0b329576877, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -19.7
+      value: -20.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e1010d07f67b4492ba48f0b329576877, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1504,7 +1503,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: e1010d07f67b4492ba48f0b329576877, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: b059faf0e3e2e45069239871e10ab793, type: 2}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e1010d07f67b4492ba48f0b329576877, type: 3}
 --- !u!1 &1027896434

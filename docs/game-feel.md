@@ -24,6 +24,8 @@ Air control uses the same wish direction at `airControlMultiplier` of ground acc
 
 A variable-height hop in the style of a classic platformer: tap for a low hop, hold to float up to a capped maximum. The press sets the initial `jumpSpeed`; while rising, holding the button uses the lighter `riseGravityMultiplier`, and releasing early switches to the heavier `lowJumpGravityMultiplier` which cuts the arc short. Holding for about the whole ascent reaches the maximum; you cannot exceed it. Falling always uses the largest `fallGravityMultiplier`. Releasing latches the cut for the rest of that rise, so a mid-air re-press cannot restore the float. Coyote time and a jump buffer forgive lips and early presses. One jump until grounded. The buffer, coyote, and cut all live in the motor so a later server can own them.
 
+Jumping again within `jumpChainWindow` of landing chains into a higher double jump, and a third at a run into a triple jump with a front flip ([SPEC-013](specs/SPEC-013-jump-chain.md)). Running, pulling the stick back and jumping during the turn gives a side flip: the runner snaps around and somersaults high the new way ([SPEC-014](specs/SPEC-014-side-flip.md)).
+
 ### Dive
 
 The fastest way across a gap and the easiest way to overshoot a landing. A dive impulse replaces horizontal velocity with `diveSpeed` along the flat look direction, plus a small upward kick so it clears a lip. The body pitches forward into a belly dive over `divePitchTime`, up to `divePitch` degrees: an authored pose the motor drives, not a physics flop. Control during the dive is almost none: stick input can nudge the facing, it cannot cancel the speed. When the duration ends, a grounded runner slides, bleeding speed with ground deceleration. Airborne divers keep their momentum until they land, then slide. When the slide is slow (below `diveRecoverSpeed`), the runner **gets back up by themselves**: the motor slerps the body upright over `getUpDuration` and hands control back. No input, no delay, no knock-down.
@@ -69,12 +71,21 @@ Units are seconds, meters, and meters per second unless noted. Gravity in Projec
 | `groundAcceleration` | 18 | 12–30 | About 0.4 s to full speed |
 | `groundDeceleration` | 24 | 14–40 | Release-to-stop is quicker than the windup |
 | `turnResponsiveness` | 8 | 4–16 | Higher catches the stick faster. 8 slides through a 90° turn |
-| `airControlMultiplier` | 0.35 | 0.2–0.6 | Can correct, cannot hover-steer |
+| `airControlMultiplier` | 0.6 | 0.2–0.7 | Steers a jump firmly, still cannot stop dead mid-air. Raised for the Sunshine-style jump |
 | `slopeLimit` | 50 | 40–55 | Degrees |
-| `jumpSpeed` | 7.5 | 6–10 | Initial upward speed on press. Full-hold apex clears a ~1.2 m bar, not a storey |
-| `riseGravityMultiplier` | 1.7 | 1.2–2.5 | Total gravity scale while rising and the button is held (full-height jump) |
+| `jumpSpeed` | 10.0 | 6–11 | Initial upward speed on press. Measured in the Gym: full-hold apex 2.45 m, 0.94 s in the air. Just under the 2.5 m wall; raising it further clears the wall and breaks SPEC-002 |
+| `riseGravityMultiplier` | 2.0 | 1.2–2.5 | Total gravity scale while rising and the button is held (full-height jump). Rise and fall are now close to symmetric, which gives the hang |
 | `lowJumpGravityMultiplier` | 4 | 3–6 | Total gravity scale while rising after an early release. Cuts the hop short for a tap |
-| `fallGravityMultiplier` | 2.4 | 1.8–3.2 | Total gravity scale while falling, same pattern as the rise scales |
+| `fallGravityMultiplier` | 2.2 | 1.8–3.2 | Total gravity scale while falling, same pattern as the rise scales. A full-hold jump lands at about 8.4 m/s |
+| `doubleJumpSpeed` | 12.4 | 10–14 | Second jump in a chain (SPEC-013). Mario 64 ratio to the single jump (52/42). Apex 4.2 m |
+| `tripleJumpSpeed` | 16.4 | 13–17 | Third jump in a chain. Mario 64 ratio (69/42). Apex 7.0 m, cannot be cut short |
+| `jumpChainWindow` | 0.15 | 0.08–0.25 | Seconds after landing in which the next jump continues the chain |
+| `tripleJumpMinSpeed` | 4.5 | 3–6 | m/s at takeoff the triple needs. Slower gives a first jump |
+| `sideFlipSpeed` | 14.8 | 12–16 | Side flip launch (SPEC-014). Mario 64 ratio (62/42). Apex 5.4 m, 1.4 s in the air, cannot be cut short |
+| `sideFlipForwardSpeed` | 1.9 | 1–4 | m/s along the new stick direction. Mario 64 ratio of forward to vertical (8/62) |
+| `sideFlipMinSpeed` | 3 | 2–5 | Ground speed a turnaround needs |
+| `sideFlipTurnAngle` | 120 | 100–150 | Degrees between stick and velocity. A 90° turn does not count |
+| `sideFlipWindow` | 0.10 | 0.05–0.2 | Grace after the turnaround. In practice a press up to 0.3 s after pulling back still flips |
 | `coyoteTime` | 0.08 | 0.05–0.12 | |
 | `jumpBufferTime` | 0.10 | 0.06–0.15 | |
 | `diveSpeed` | 12 | 9–16 | Clearly faster than the run |
@@ -109,9 +120,15 @@ Fields on `RunnerAnimationProfile` (Presentation), behavior in [SPEC-012](specs/
 | `maxTurnLean` | 12 | 0–20 | Degrees of roll into a turn |
 | `leanFullLateralAccel` | 30 | 15–50 | m/s² of turn for full lean (a full-speed 90° turn is about 28) |
 | `turnLeanResponsiveness` | 12 | 6–20 | Higher snaps the lean in and out faster |
-| `landSquash` | 0.15 | 0–0.3 | Fraction of height lost on the hardest landing, volume preserved |
-| `landSquashFullImpact` | 12 | 6–16 | m/s of fall speed for full squash. A full-hold jump lands near 7 |
-| `landSquashDuration` | 0.18 | 0.1–0.3 | Seconds to recover |
+| `jumpStretch` | 0.18 | 0–0.3 | Fraction of height gained on the takeoff frame, volume preserved, settles over `jumpStretchDuration` |
+| `jumpStretchDuration` | 0.20 | 0.1–0.35 | Seconds |
+| `chainStretchBonus` | 0.5 | 0–1 | Extra takeoff stretch per chain stage, as a multiple of `jumpStretch` |
+| `tripleFlipDuration` | 0.75 | 0.5–1.0 | Seconds for the triple jump front flip. Finishes before the apex |
+| `flipPivotHeight` | 0.9 | fixed | Body centre; the flip spins around it so the capsule path is unchanged |
+| `sideFlipDuration` | 0.70 | 0.5–1.0 | Seconds for the side flip's sideways somersault |
+| `landSquash` | 0.28 | 0–0.4 | Fraction of height lost on the hardest landing, volume preserved. Followed by a small rebound stretch (the bounce), then rest |
+| `landSquashFullImpact` | 8 | 6–16 | m/s of fall speed for full squash. A full-hold jump lands at about 8.4, so it reaches the maximum |
+| `landSquashDuration` | 0.32 | 0.15–0.5 | Seconds for squash, rebound and settle |
 
 ## Body size
 

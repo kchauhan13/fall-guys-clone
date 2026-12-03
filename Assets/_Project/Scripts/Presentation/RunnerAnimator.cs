@@ -16,6 +16,7 @@ namespace Tumble.Presentation
         public static readonly int DivingParam = Animator.StringToHash("Diving");
         public static readonly int GettingUpParam = Animator.StringToHash("GettingUp");
         public static readonly int GetUpScaleParam = Animator.StringToHash("GetUpScale");
+        public static readonly int FlipParam = Animator.StringToHash("Flip");
 
         // Blend coordinates used by AC_Runner. The profile maps real speeds onto them at runtime,
         // so recalibrating a clip never requires rebuilding the controller.
@@ -41,6 +42,10 @@ namespace Tumble.Presentation
         float lean;
         float squashAmount;
         float squashTime = float.PositiveInfinity;
+        float stretchTime = float.PositiveInfinity;
+        float stretchScale = 1f;
+        float flipTime = float.PositiveInfinity;
+        float sideFlipTime = float.PositiveInfinity;
 
         void Awake()
         {
@@ -99,6 +104,7 @@ namespace Tumble.Presentation
                 movementProfile != null && movementProfile.getUpDuration > 0f
                     ? getUpClipLength / movementProfile.getUpDuration
                     : 1f);
+            animator.SetBool(FlipParam, upright && (Flipping || SideFlipping));
 
             UpdateLean(upright, horizontalSpeed, dt);
             UpdateSquash(dt);
@@ -132,32 +138,76 @@ namespace Tumble.Presentation
             lean = Mathf.Lerp(lean, target, MotorMath.ExponentialBlend(profile.turnLeanResponsiveness, dt));
         }
 
+        bool Flipping => profile.tripleFlipDuration > 0f && flipTime < profile.tripleFlipDuration;
+        bool SideFlipping => profile.sideFlipDuration > 0f && sideFlipTime < profile.sideFlipDuration;
+
         void UpdateSquash(float dt)
         {
             squashTime += dt;
+            stretchTime += dt;
+            flipTime += dt;
+            sideFlipTime += dt;
         }
+
+        // Full turn in degrees, eased so it winds up, whips round, and settles.
+        static float EasedTurn(float time, float duration)
+        {
+            float t = time / duration;
+            return 360f * t * t * (3f - 2f * t);
+        }
+
+        float FlipAngle() => Flipping ? EasedTurn(flipTime, profile.tripleFlipDuration) : 0f;
+
+        // Side somersault rolls around the facing axis (SPEC-014 rule 7).
+        float SideFlipAngle() => SideFlipping ? -EasedTurn(sideFlipTime, profile.sideFlipDuration) : 0f;
 
         void ApplyVisualTransform()
         {
+            // Positive = squashed (shorter), negative = stretched (taller).
             float squash = 0f;
             if (profile.landSquashDuration > 0f && squashTime < profile.landSquashDuration)
             {
+                // Squash, a small rebound stretch near two thirds of the way, then settle at rest.
                 float t = squashTime / profile.landSquashDuration;
-                squash = squashAmount * (1f - t) * (1f - t);
+                squash = squashAmount * (1f - t) * Mathf.Cos(t * 1.5f * Mathf.PI);
+            }
+
+            if (profile.jumpStretchDuration > 0f && stretchTime < profile.jumpStretchDuration)
+            {
+                float t = stretchTime / profile.jumpStretchDuration;
+                squash -= profile.jumpStretch * stretchScale * (1f - t) * (1f - t);
             }
 
             // Volume-preserving squash from the feet pivot.
             float y = 1f - squash;
             float xz = 1f / Mathf.Sqrt(Mathf.Max(y, 0.01f));
-            transform.localScale = new Vector3(xz, y, xz);
-            transform.localRotation = Quaternion.Euler(0f, 0f, lean);
+            Vector3 scale = new Vector3(xz, y, xz);
+            Quaternion rotation = Quaternion.Euler(FlipAngle(), 0f, 0f) * Quaternion.Euler(0f, 0f, lean + SideFlipAngle());
+
+            // Rotate about the body centre, not the feet, so the flip spins in place over the capsule.
+            Vector3 pivot = new Vector3(0f, profile.flipPivotHeight, 0f);
+            Vector3 scaledPivot = Vector3.Scale(scale, pivot);
+            transform.localScale = scale;
+            transform.localRotation = rotation;
+            transform.localPosition = scaledPivot - rotation * scaledPivot;
         }
 
         // IMotorEvents. Called from the motor's fixed tick; only latches presentation state here.
-        public void Jumped(PlayerId id) => jumpedThisAir = true;
+        public void Jumped(PlayerId id)
+        {
+            jumpedThisAir = true;
+            stretchTime = 0f;
+            bool side = motor.SideFlip;
+            int stage = side ? 3 : Mathf.Max(1, motor.JumpStage);
+            stretchScale = 1f + profile.chainStretchBonus * (stage - 1);
+            flipTime = !side && stage == 3 ? 0f : float.PositiveInfinity;
+            sideFlipTime = side ? 0f : float.PositiveInfinity;
+        }
 
         public void Landed(PlayerId id, float impactSpeed)
         {
+            flipTime = float.PositiveInfinity;
+            sideFlipTime = float.PositiveInfinity;
             if (profile.landSquashFullImpact <= 0f)
                 return;
             squashAmount = profile.landSquash * Mathf.Clamp01(impactSpeed / profile.landSquashFullImpact);

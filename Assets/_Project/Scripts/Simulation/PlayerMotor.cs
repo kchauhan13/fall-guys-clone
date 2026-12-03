@@ -22,6 +22,7 @@ namespace Tumble.Simulation
         [SerializeField] LayerMask groundMask;
 
         readonly JumpGate jumpGate = new JumpGate();
+        readonly JumpChain jumpChain = new JumpChain();
         readonly List<IMotorEvents> listeners = new List<IMotorEvents>();
 
         Rigidbody body;
@@ -32,6 +33,8 @@ namespace Tumble.Simulation
         Vector3 lastWrittenVelocity;
 
         bool jumpCutLatched;
+        float turnaroundUntil = float.NegativeInfinity;
+        float rolloutBufferedUntil = float.NegativeInfinity;
         float diveStartTime;
         float diveEndTime;
         float diveCooldownUntil = float.NegativeInfinity;
@@ -41,6 +44,12 @@ namespace Tumble.Simulation
         public PlayerId Id { get; private set; }
         public MotorState State { get; private set; } = MotorState.Upright;
         public bool Grounded { get; private set; }
+        // Stage of the current or most recent jump (SPEC-013): 1, 2 or 3, or 0 when no chain is live.
+        public int JumpStage => jumpChain.Stage;
+        // True from a side flip takeoff until the next landing (SPEC-014).
+        public bool SideFlip { get; private set; }
+        // True from a dive rollout takeoff until the next landing (SPEC-015).
+        public bool Rollout { get; private set; }
         public CapsuleCollider Capsule => capsule;
         public Vector3 Position => body.position;
 
@@ -83,6 +92,19 @@ namespace Tumble.Simulation
             bool wasGrounded = Grounded;
             Grounded = clock.Time >= groundLockoutUntil && ProbeGround(out groundNormal);
             bool justLanded = Grounded && !wasGrounded;
+
+            // Chain bookkeeping (SPEC-013 rule 5). JumpedSinceGrounded still describes the air time
+            // that just ended, because the gate only clears it later in this tick.
+            if (justLanded)
+            {
+                SideFlip = false;
+                Rollout = false;
+            }
+            if (justLanded)
+                jumpChain.Landed(clock.Time, State == MotorState.Upright && jumpGate.JumpedSinceGrounded);
+            else if (wasGrounded && !Grounded && !jumpGate.JumpedSinceGrounded)
+                jumpChain.Break(); // walked off a ledge
+
             if (justLanded)
             {
                 float impactSpeed = Mathf.Max(0f, -lastWrittenVelocity.y);
@@ -99,7 +121,7 @@ namespace Tumble.Simulation
                     SimulateDiving(command, clock, dt);
                     break;
                 case MotorState.GettingUp:
-                    SimulateGettingUp(clock, dt);
+                    SimulateGettingUp(command, clock, dt);
                     break;
                 case MotorState.Grabbing:
                     break;
@@ -125,6 +147,11 @@ namespace Tumble.Simulation
             diveCooldownUntil = float.NegativeInfinity;
             lastWrittenVelocity = Vector3.zero;
             jumpGate.Reset();
+            jumpChain.Break();
+            SideFlip = false;
+            Rollout = false;
+            turnaroundUntil = float.NegativeInfinity;
+            rolloutBufferedUntil = float.NegativeInfinity;
         }
 
         public PlayerSnapshot CaptureSnapshot(int tick)
@@ -138,6 +165,9 @@ namespace Tumble.Simulation
                 Rotation = body.rotation,
                 Velocity = body.velocity,
                 Grounded = Grounded,
+                JumpStage = jumpChain.Stage,
+                SideFlip = SideFlip,
+                Rollout = Rollout,
             };
         }
 
@@ -153,6 +183,11 @@ namespace Tumble.Simulation
             Vector3 wish = wishDirection * profile.maxGroundSpeed;
             Vector3 velocity = body.velocity;
 
+            // SPEC-014 rule 1: remember a turnaround for a short window.
+            if (Grounded && MotorMath.IsTurnaround(velocity, wishDirection, profile.sideFlipMinSpeed,
+                    profile.sideFlipTurnAngle))
+                turnaroundUntil = clock.Time + profile.sideFlipWindow;
+
             if (Grounded)
             {
                 Vector3 alongGround = Vector3.ProjectOnPlane(velocity, groundNormal);
@@ -164,13 +199,37 @@ namespace Tumble.Simulation
             {
                 Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
                 float airAcceleration = profile.groundAcceleration * profile.airControlMultiplier;
-                horizontal = Vector3.MoveTowards(horizontal, wish, airAcceleration * dt);
+                // Air steering aims at the stick direction at the current speed when that is above a run,
+                // so momentum from a dive rollout is steered, not braked (SPEC-015 rule 8).
+                Vector3 airWish = wishDirection * Mathf.Max(profile.maxGroundSpeed, horizontal.magnitude);
+                horizontal = Vector3.MoveTowards(horizontal, airWish, airAcceleration * dt);
                 velocity = new Vector3(horizontal.x, velocity.y, horizontal.z);
             }
 
             if (jumpGate.Step(clock.Time, Grounded, command.JumpPressed, profile.coyoteTime, profile.jumpBufferTime))
             {
-                velocity.y = profile.jumpSpeed;
+                bool sideFlip = Grounded && clock.Time <= turnaroundUntil
+                    && wishDirection.magnitude >= MotorMath.TurnaroundMinStick;
+                if (sideFlip)
+                {
+                    // SPEC-014 rules 3 and 5.
+                    jumpChain.Break();
+                    Vector3 flipDirection = new Vector3(wishDirection.x, 0f, wishDirection.z).normalized;
+                    velocity = flipDirection * profile.sideFlipForwardSpeed;
+                    velocity.y = profile.sideFlipSpeed;
+                    facingYaw = Mathf.Atan2(flipDirection.x, flipDirection.z) * Mathf.Rad2Deg;
+                    turnaroundUntil = float.NegativeInfinity;
+                }
+                else
+                {
+                    float takeoffSpeed = new Vector2(velocity.x, velocity.z).magnitude;
+                    int stage = jumpChain.NextStage(clock.Time, takeoffSpeed, profile.jumpChainWindow,
+                        profile.tripleJumpMinSpeed);
+                    velocity.y = stage == 3 ? profile.tripleJumpSpeed
+                        : stage == 2 ? profile.doubleJumpSpeed
+                        : profile.jumpSpeed;
+                }
+                SideFlip = sideFlip;
                 Grounded = false;
                 jumpCutLatched = false;
                 groundLockoutUntil = clock.Time + JumpGroundLockout;
@@ -182,7 +241,8 @@ namespace Tumble.Simulation
             {
                 // Once the button is released during the rise, the cut sticks for the rest of the
                 // ascent so a re-press mid-air cannot restore the floaty rise.
-                if (jumpGate.JumpedSinceGrounded && velocity.y > 0f && !command.JumpHeld)
+                // The triple jump cannot be cut short (SPEC-013 rule 7).
+                if (jumpGate.JumpedSinceGrounded && velocity.y > 0f && !command.JumpHeld && jumpChain.Stage != 3 && !SideFlip && !Rollout)
                     jumpCutLatched = true;
                 bool jumpHeld = command.JumpHeld && !jumpCutLatched;
                 float extraGravity = MotorMath.ExtraGravity(velocity.y, jumpGate.JumpedSinceGrounded, jumpHeld,
@@ -220,13 +280,60 @@ namespace Tumble.Simulation
             diveStartTime = clock.Time;
             diveEndTime = clock.Time + profile.diveDuration;
             jumpGate.Reset();
+            jumpChain.Break();
+            SideFlip = false;
+            Rollout = false;
+            turnaroundUntil = float.NegativeInfinity;
+            rolloutBufferedUntil = float.NegativeInfinity;
 
             for (int i = 0; i < listeners.Count; i++)
                 listeners[i].Dived(Id);
         }
 
+        // SPEC-015 rules 1-2. Returns true if the rollout fired and the state changed.
+        bool TryRollout(PlayerCommand command, RoundClock clock)
+        {
+            if (command.JumpPressed)
+                rolloutBufferedUntil = clock.Time + profile.jumpBufferTime;
+            if (!Grounded || clock.Time > rolloutBufferedUntil || clock.Time - diveStartTime < profile.rolloutDelay)
+                return false;
+            EnterRollout(clock);
+            return true;
+        }
+
+        // SPEC-015 rules 3-6.
+        void EnterRollout(RoundClock clock)
+        {
+            State = MotorState.Upright;
+            body.constraints = UprightConstraints;
+            Quaternion upright = Quaternion.Euler(0f, facingYaw, 0f);
+            body.rotation = upright;
+            body.angularVelocity = Vector3.zero;
+
+            Vector3 velocity = body.velocity;
+            velocity.y = profile.rolloutSpeed;
+            body.velocity = velocity;
+            lastWrittenVelocity = velocity;
+
+            Grounded = false;
+            groundLockoutUntil = clock.Time + JumpGroundLockout;
+            jumpGate.MarkJumped();
+            jumpChain.Break();
+            jumpCutLatched = false;
+            SideFlip = false;
+            Rollout = true;
+            rolloutBufferedUntil = float.NegativeInfinity;
+            SetDiveCooldown(clock);
+
+            for (int i = 0; i < listeners.Count; i++)
+                listeners[i].Jumped(Id);
+        }
+
         void SimulateDiving(PlayerCommand command, RoundClock clock, float dt)
         {
+            if (TryRollout(command, clock))
+                return;
+
             // Stick nudges facing only.
             Vector3 wishDirection = MotorMath.WishDirection(command.Move, command.LookYaw);
             if (wishDirection.sqrMagnitude > MinWishSqr)
@@ -302,8 +409,11 @@ namespace Tumble.Simulation
             jumpGate.Reset();
         }
 
-        void SimulateGettingUp(RoundClock clock, float dt)
+        void SimulateGettingUp(PlayerCommand command, RoundClock clock, float dt)
         {
+            if (TryRollout(command, clock))
+                return;
+
             float a = profile.getUpDuration <= 0f
                 ? 1f
                 : Mathf.Clamp01((clock.Time - getUpStartTime) / profile.getUpDuration);

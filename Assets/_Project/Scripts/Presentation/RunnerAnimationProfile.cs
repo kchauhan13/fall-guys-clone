@@ -32,11 +32,28 @@ namespace Tumble.Presentation
         public float leanFullLateralAccel;
         public float turnLeanResponsiveness;
 
+        [Header("Jump stretch")]
+        [Tooltip("Fraction of height gained at the instant of takeoff. Volume is preserved.")]
+        public float jumpStretch;
+        [Tooltip("Seconds for the takeoff stretch to settle.")]
+        public float jumpStretchDuration;
+
+        [Header("Jump chain (SPEC-013)")]
+        [Tooltip("Extra takeoff stretch per chain stage after the first, as a multiple of jumpStretch.")]
+        public float chainStretchBonus;
+        [Tooltip("Seconds for the triple jump's front flip.")]
+        public float tripleFlipDuration;
+        [Tooltip("Height of the flip pivot above the feet (body centre), in metres.")]
+        public float flipPivotHeight;
+        [Tooltip("Seconds for the side flip's sideways somersault (SPEC-014).")]
+        public float sideFlipDuration;
+
         [Header("Landing squash")]
         [Tooltip("Fraction of height lost at the strongest squash.")]
         public float landSquash;
         [Tooltip("Impact speed (m/s) that produces the full squash.")]
         public float landSquashFullImpact;
+        [Tooltip("Seconds for the whole squash, small rebound stretch, and settle.")]
         public float landSquashDuration;
     }
 }

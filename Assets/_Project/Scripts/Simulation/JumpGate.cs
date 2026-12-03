@@ -28,6 +28,15 @@ namespace Tumble.Simulation
             return true;
         }
 
+        // A jump that did not come through Step (the dive rollout, SPEC-015): spends coyote and buffer,
+        // and marks the air time as a jump so jump gravity applies.
+        public void MarkJumped()
+        {
+            lastGroundedTime = float.NegativeInfinity;
+            bufferedUntil = float.NegativeInfinity;
+            JumpedSinceGrounded = true;
+        }
+
         public void Reset()
         {
             lastGroundedTime = float.NegativeInfinity;

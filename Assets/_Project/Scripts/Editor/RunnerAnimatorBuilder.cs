@@ -70,15 +70,21 @@ namespace Tumble.Editor
             return material;
         }
 
+        // An FBX clip wins; a Unity-authored .anim with the same name is the fallback (SPEC-012).
+        // A clip with no curves is treated as missing, so an empty download never reaches the controller.
         static AnimationClip LoadClip(string name)
         {
             foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(RunnerAssetPostprocessor.ClipPath(name)))
             {
-                if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__"))
+                if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__") && HasCurves(clip))
                     return clip;
             }
-            return null;
+
+            var authored = AssetDatabase.LoadAssetAtPath<AnimationClip>(RunnerAssetPostprocessor.AnimPath(name));
+            return authored != null && HasCurves(authored) ? authored : null;
         }
+
+        static bool HasCurves(AnimationClip clip) => AnimationUtility.GetCurveBindings(clip).Length > 0;
 
         static string FoundClipSummary()
         {
@@ -100,6 +106,7 @@ namespace Tumble.Editor
             controller.AddParameter("Diving", AnimatorControllerParameterType.Bool);
             controller.AddParameter("GettingUp", AnimatorControllerParameterType.Bool);
             controller.AddParameter("GetUpScale", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Flip", AnimatorControllerParameterType.Bool);
             foreach (AnimatorControllerParameter p in controller.parameters)
             {
                 if (p.name == "LocomotionScale" || p.name == "GetUpScale")
@@ -129,6 +136,10 @@ namespace Tumble.Editor
             getUp.speedParameterActive = true;
             getUpLength = getUpClip != null ? getUpClip.length : 1f;
 
+            // Triple jump tuck (SPEC-013). The spin itself is procedural on the Visual transform.
+            AnimatorState flip = sm.AddState("Flip", new Vector3(0, 120));
+            flip.motion = LoadClip("Flip");
+
             sm.defaultState = locomotion;
             float fade = profile.stateCrossfade;
 
@@ -141,6 +152,14 @@ namespace Tumble.Editor
             To(dive, locomotion, fade, ("Diving", false), ("GettingUp", false), ("Airborne", false));
             To(dive, airborne, fade, ("Diving", false), ("GettingUp", false), ("Airborne", true));
             To(getUp, locomotion, fade, ("GettingUp", false), ("Diving", false));
+
+            if (flip.motion != null)
+            {
+                To(airborne, flip, fade, ("Flip", true));
+                To(locomotion, flip, fade, ("Flip", true));
+                To(flip, airborne, fade, ("Flip", false), ("Airborne", true));
+                To(flip, locomotion, fade, ("Flip", false), ("Airborne", false));
+            }
 
             EditorUtility.SetDirty(controller);
             return controller;

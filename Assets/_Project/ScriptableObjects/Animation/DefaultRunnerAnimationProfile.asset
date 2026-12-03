@@ -21,6 +21,12 @@ MonoBehaviour:
   maxTurnLean: 12
   leanFullLateralAccel: 30
   turnLeanResponsiveness: 12
-  landSquash: 0.15
-  landSquashFullImpact: 12
-  landSquashDuration: 0.18
+  jumpStretch: 0.18
+  jumpStretchDuration: 0.2
+  chainStretchBonus: 0.5
+  tripleFlipDuration: 0.75
+  flipPivotHeight: 0.9
+  sideFlipDuration: 0.7
+  landSquash: 0.28
+  landSquashFullImpact: 8
+  landSquashDuration: 0.32

@@ -213,7 +213,7 @@ Transform:
   m_Children:
   - {fileID: 1996729812632026138}
   - {fileID: 3357420902393960917}
-  - {fileID: 5521281822010802121}
+  - {fileID: 2354996919003642619}
   m_Father: {fileID: 5937334475330110554}
   m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -231,7 +231,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   profile: {fileID: 11400000, guid: 6ad044c1c910249bd952f5badf618e6f, type: 2}
   movementProfile: {fileID: 11400000, guid: da988df35741b488c990f11eb54af0d9, type: 2}
-  animator: {fileID: 1909425382964831667}
+  animator: {fileID: 8524907193456402561}
   getUpClipLength: 0.5416667
 --- !u!1 &5807494976296745485
 GameObject:
@@ -362,7 +362,7 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
---- !u!1001 &5410285421726472226
+--- !u!1001 &2820405951455337744
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -635,13 +635,13 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 953ae5941094e4a099673e2107116bbd, type: 3}
---- !u!95 &1909425382964831667 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 953ae5941094e4a099673e2107116bbd, type: 3}
-  m_PrefabInstance: {fileID: 5410285421726472226}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &5521281822010802121 stripped
+--- !u!4 &2354996919003642619 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 953ae5941094e4a099673e2107116bbd, type: 3}
-  m_PrefabInstance: {fileID: 5410285421726472226}
+  m_PrefabInstance: {fileID: 2820405951455337744}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &8524907193456402561 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 953ae5941094e4a099673e2107116bbd, type: 3}
+  m_PrefabInstance: {fileID: 2820405951455337744}
   m_PrefabAsset: {fileID: 0}

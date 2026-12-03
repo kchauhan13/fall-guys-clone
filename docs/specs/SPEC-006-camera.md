@@ -23,7 +23,7 @@ Photo mode, split screen, first person, camera shake on every footstep.
 3. Position smoothing uses `cameraPositionDamp`. Rotation of the rig follows look input directly so steering feels attached to the mouse.
 4. A collision along the view line pulls the camera in. It eases back out when the line is clear. It does not pass through walls or into the capsule.
 5. On `Dived`, FOV becomes `cameraFov + diveFovKick` and returns over `diveFovDuration`.
-6. On `Stumbled`, the rig keeps the last yaw. It does not roll with the body's flop.
+6. On `Dived`, the rig keeps the last yaw. It does not roll with the belly dive.
 7. Qualifying or falling does not blend to a different camera in this spec.
 
 ## Acceptance
@@ -31,7 +31,7 @@ Photo mode, split screen, first person, camera shake on every footstep.
 - [ ] Moving the mouse turns the run direction without a separate rotate key.
 - [ ] Standing against a wall does not leave the camera inside the wall or inside the runner.
 - [ ] A dive widens FOV briefly and returns.
-- [ ] During a stumble the camera stays upright and the body is still in frame.
+- [ ] During a dive the camera stays upright and the body is still in frame.
 
 ## Open questions
 

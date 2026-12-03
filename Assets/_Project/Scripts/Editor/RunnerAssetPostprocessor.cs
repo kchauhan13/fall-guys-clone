@@ -12,12 +12,13 @@ namespace Tumble.Editor
         public const string ClipPrefix = "A_Runner_";
 
         public static readonly string[] ClipNames =
-            { "Idle", "Walk", "Run", "JumpRise", "JumpApex", "JumpFall", "Dive", "GetUp" };
+            { "Idle", "Walk", "Run", "JumpRise", "JumpApex", "JumpFall", "Dive", "GetUp", "Flip" };
 
         static readonly string[] LoopingClips =
-            { "Idle", "Walk", "Run", "JumpRise", "JumpApex", "JumpFall", "Dive" };
+            { "Idle", "Walk", "Run", "JumpRise", "JumpApex", "JumpFall", "Dive", "Flip" };
 
         public static string ClipPath(string clip) => ClipFolder + ClipPrefix + clip + ".fbx";
+        public static string AnimPath(string clip) => ClipFolder + ClipPrefix + clip + ".anim";
 
         static bool TryGetClipName(string path, out string clip)
         {

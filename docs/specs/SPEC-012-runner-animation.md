@@ -34,8 +34,8 @@ The runner's body tells the truth about the motor. Feet match the ground speed, 
 7. **Dive** plays while `State == Diving`. The motor already pitches the whole body into the belly-dive, so the Dive clip is authored in body space (arms forward, legs back) with no extra hip pitch.
 8. **GetUp** plays while `State == GettingUp`, at a playback speed that makes the clip last exactly `getUpDuration` from `MovementProfile`.
 9. **Turn lean** rolls the `Visual` transform into the turn, scaled by yaw rate and horizontal speed, up to `maxTurnLean`, smoothed by `turnLeanResponsiveness`. Lean is zero outside Upright.
-10. **Landing squash** on `Landed` scales `Visual` down on Y and out on X/Z by up to `landSquash`, proportional to impact speed up to `landSquashFullImpact`, and recovers over `landSquashDuration`.
-11. Clip files live in `Assets/_Project/Art/Runner/Animation/` and are named `A_Runner_<Clip>.fbx`, with `<Clip>` one of `Idle`, `Walk`, `Run`, `JumpRise`, `JumpApex`, `JumpFall`, `Dive`, `GetUp`. On first import they become humanoid clips. Root rotation (Body Orientation) and height are baked into the pose; horizontal root travel is not, so it is discarded and the mesh never drifts off the capsule. Idle, Walk, Run, JumpApex, JumpFall and Dive loop.
+10. **Jump stretch and landing squash.** On `Jumped`, `Visual` stretches taller by up to `jumpStretch` and settles over `jumpStretchDuration`. On `Landed` it squashes down on Y and out on X/Z by up to `landSquash`, proportional to impact speed up to `landSquashFullImpact`. It then rebounds into a small stretch and settles, all within `landSquashDuration`. Both keep volume constant and pivot at the feet.
+11. Clip files live in `Assets/_Project/Art/Runner/Animation/` and are named `A_Runner_<Clip>.fbx`, with `<Clip>` one of `Idle`, `Walk`, `Run`, `JumpRise`, `JumpApex`, `JumpFall`, `Dive`, `GetUp`. On first import they become humanoid clips. Root rotation (Body Orientation) and height are baked into the pose; horizontal root travel is not, so it is discarded and the mesh never drifts off the capsule. Idle, Walk, Run, JumpRise, JumpApex, JumpFall and Dive loop.
 12. A missing clip leaves its state empty, so the controller can be generated before every clip exists. Running **Tumble → Build Runner Animator** again picks up new clips. The builder keeps the old capsule `Body` and `Visor` in the prefab, switched off.
 
 ## Acceptance
@@ -51,12 +51,20 @@ Run in `Assets/_Project/Scenes/Gym.unity`.
 
 ## Authored clips
 
-`A_Runner_Dive` (25 frames at 24 fps, loops with a small flutter) and `A_Runner_GetUp` (13 frames, 0.54 s) are hand-posed on `SK_Runner` in Blender, source `Models/pim-smiling-friends/source/SK_Runner_Animations.blend`. The motor pitches the whole body (`divePitch`) and rights it over `getUpDuration`, so both clips pose the limbs only and never rotate the root.
+`A_Runner_Dive`, `A_Runner_GetUp`, `A_Runner_JumpRise`, `A_Runner_JumpApex` and `A_Runner_JumpFall` are posed on `SK_Runner` by a head-less Blender script, `Models/pim-smiling-friends/source/author_clips.py`. It writes the FBX files into `Assets/_Project/Art/Runner/Animation/`, and the normal import rules and **Tumble → Build Runner Animator** pick them up. Re-run it after changing a pose:
 
-- Dive: arms swept out and forward in a V, because the head is too big for them to pass straight overhead. Legs trail with a slight flutter.
-- GetUp: starts on the Dive pose, tucks the knees and plants the hands (a push-up), springs with the arms out for balance, and ends in the standing pose. Played at 0.54 / `getUpDuration` speed so it ends when the body is upright.
+```bash
+Blender -b Models/pim-smiling-friends/source/SK_Runner.blend \
+        --python Models/pim-smiling-friends/source/author_clips.py -- \
+        Assets/_Project/Art/Runner/Animation
+```
+
+The script aims bones by direction in armature space (`forward = +Y`, `up = +Z`, the character's left = `-X`), so the poses are readable in the source and do not depend on guessing Euler angles.
+
+- Dive: a single body-space pose, arms swept forward and up in a shallow V and legs trailing, plus a slight chest arch and a lifted head. The motor owns the forward pitch (`divePitch`), so the clip never rotates the root.
+- GetUp: 13 frames at 30 fps. Starts on the Dive pose, tucks the knees and pulls the hands under the chest, passes through a crouch, and ends standing. Played at `0.433 / getUpDuration` speed so it ends as the body comes upright.
+- JumpRise, JumpApex, JumpFall: one frame each, blended by vertical speed. Knees up and arms swung back on the rise, open and tall at the apex, legs forward and arms reaching down on the fall.
 
 ## Open questions
 
-- `A_Runner_JumpRise`, `A_Runner_JumpApex` and `A_Runner_JumpFall` are three identical files with no animation curves (0 against 130 in Walk). The Airborne blend tree plays them as a broken pose, with feet below the floor. They need real clips before the jump matches rule 5.
 - Which other clips come from Mixamo and which get hand-keyed in Blender.

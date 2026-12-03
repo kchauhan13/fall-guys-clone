@@ -14,7 +14,7 @@ Single jump, coyote time, jump buffer, and variable height via hold (press sets 
 
 ## Out of scope
 
-Double jump, wall jump, dive-cancel, a thrust that lets you keep rising past the capped apex.
+Double and triple jump (now [SPEC-013](SPEC-013-jump-chain.md)), wall jump, dive-cancel, a thrust that lets you keep rising past the capped apex.
 
 ## Rules
 

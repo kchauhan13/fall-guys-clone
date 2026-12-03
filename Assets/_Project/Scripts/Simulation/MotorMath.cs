@@ -32,6 +32,18 @@ namespace Tumble.Simulation
             return (fallMultiplier - 1f) * gravity;
         }
 
+        // SPEC-014 rule 1. wishDirection carries stick deflection as its length (see WishDirection).
+        public const float TurnaroundMinStick = 0.5f;
+
+        public static bool IsTurnaround(Vector3 velocity, Vector3 wishDirection, float minSpeed, float minAngleDegrees)
+        {
+            Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+            Vector3 wish = new Vector3(wishDirection.x, 0f, wishDirection.z);
+            if (flat.magnitude < minSpeed || flat.sqrMagnitude < 0.0001f || wish.magnitude < TurnaroundMinStick)
+                return false;
+            return Vector3.Angle(flat, wish) >= minAngleDegrees;
+        }
+
         public static float ExponentialBlend(float responsiveness, float dt)
         {
             return 1f - Mathf.Exp(-responsiveness * dt);

@@ -25,7 +25,7 @@ The library (FishNet, Photon Fusion, or Netcode for GameObjects) is picked durin
 3. Can drive kinematic obstacles from a shared clock.
 4. Has a dedicated or listen server so qualify logic has one owner.
 
-The spike writes ADR-0008 with the winner. Until that file exists, no library is the project standard.
+The spike writes ADR-0009 with the winner. Until that file exists, no library is the project standard.
 
 ## Consequences
 

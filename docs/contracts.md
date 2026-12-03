@@ -66,6 +66,8 @@ struct PlayerSnapshot
     public Quaternion Rotation;
     public Vector3 Velocity;
     public bool Grounded;
+    public int JumpStage;   // 0 none, 1-3 jump chain stage (SPEC-013)
+    public bool SideFlip;   // airborne from a side flip (SPEC-014)
     public bool Qualified;
 }
 ```

@@ -11,6 +11,9 @@ namespace Tumble.Simulation
         public Quaternion Rotation;
         public Vector3 Velocity;
         public bool Grounded;
+        public int JumpStage;
+        public bool SideFlip;
+        public bool Rollout;
         public bool Qualified;
     }
 }

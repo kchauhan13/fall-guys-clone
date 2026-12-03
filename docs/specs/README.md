@@ -16,6 +16,9 @@ One file per feature. Status is `draft`, `ready`, `in-progress`, `tuning`, `done
 | 010 | [Round session](SPEC-010-round-session.md) | M5 | deferred |
 | 011 | [Multiplayer spike](SPEC-011-multiplayer.md) | M6 | deferred |
 | 012 | [Runner animation](SPEC-012-runner-animation.md) | M2 (presentation side-track) | in-progress |
+| 013 | [Jump chain](SPEC-013-jump-chain.md) | M2 (opened by the human) | in-progress |
+| 014 | [Side flip](SPEC-014-side-flip.md) | M2 (opened by the human) | in-progress |
+| 015 | [Dive rollout](SPEC-015-dive-rollout.md) | M2 (opened by the human) | in-progress |
 
 `ready` means the spec is written and waiting for its milestone. `deferred` means the design is directional and should be tightened when that milestone becomes active, before coding.
 
